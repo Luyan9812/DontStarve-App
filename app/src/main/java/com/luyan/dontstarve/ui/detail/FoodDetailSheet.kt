@@ -48,7 +48,7 @@ fun FoodDetailSheet(
     conditions: List<Condition>,
     ingredientName: (String) -> String,
     onToggleMark: (MarkKind) -> Unit,
-    onPutInPot: (List<String>) -> Unit,
+    onPutInPot: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -160,7 +160,7 @@ fun FoodDetailSheet(
             HorizontalDivider()
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onPutInPot(food.examples) }) { Text("把示例放进锅里") }
+                Button(onClick = onPutInPot) { Text("把示例放进锅里") }
                 OutlinedButton(onClick = { onToggleMark(MarkKind.FAV) }) {
                     Text(if (marks.contains(MarkKind.FAV, food.id)) "★ 已收藏" else "☆ 收藏")
                 }
