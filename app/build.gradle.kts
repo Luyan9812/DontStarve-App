@@ -24,8 +24,9 @@ android {
     buildTypes {
         release {
             optimization {
+                // 全量 R8 收缩 + 混淆。不用 packageScope 渐进收缩：
+                // AGP 9.5.3 下它会打散 kotlin stdlib 多文件门面类，启动即 IllegalAccessError
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }

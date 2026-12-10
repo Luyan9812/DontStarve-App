@@ -2,8 +2,6 @@ package com.luyan.dontstarve.domain.solver
 
 import com.luyan.dontstarve.domain.model.Food
 import com.luyan.dontstarve.domain.model.GameData
-import com.luyan.dontstarve.domain.repo.Marks
-import com.luyan.dontstarve.domain.repo.MarkKind
 import java.text.Collator
 import java.util.Locale
 
@@ -14,12 +12,6 @@ import java.util.Locale
 object CatalogFilter {
 
     enum class SortKey { PRIORITY, HUNGER, SANITY, HEALTH, PERISH, NAME }
-
-    enum class MarkFilter(val markKind: MarkKind?) {
-        ALL(null),
-        FAV(MarkKind.FAV),
-        MADE(MarkKind.MADE),
-    }
 
     /** 类型 chip：key 为类型键（OTHER 归并无类型菜），带计数 */
     data class TypeChip(val key: String?, val label: String, val count: Int)
@@ -48,16 +40,15 @@ object CatalogFilter {
         haystacks: Map<String, String>,
         query: String,
         sort: SortKey,
-        markFilter: MarkFilter,
+        favOnly: Boolean,
         type: String?,
         warly: Boolean,
-        marks: Marks,
+        favs: Set<String>,
     ): List<Food> {
         val terms = query.lowercase().split(Regex("""\s+""")).filter { it.isNotEmpty() }
-        val markIds = markFilter.markKind?.let { marks.idsOf(it) }
         return foods
             .filter { warly || !it.warly }
-            .filter { markIds == null || it.id in markIds }
+            .filter { !favOnly || it.id in favs }
             .filter { type == null || typeKey(it) == type }
             .filter { f -> terms.all { (haystacks[f.id] ?: "").contains(it) } }
             .sortedWith(sorter(sort))

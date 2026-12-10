@@ -51,6 +51,28 @@ class ExprEvaluatorTest {
     }
 
     @Test
+    fun `六种比较与布尔相等逐个分支`() {
+        // EQ / NE 覆盖 nil、数字、布尔、跨类型四类组合
+        assertTrue(match("names.a == names.b"))
+        assertTrue(match("1 == 1"))
+        assertFalse(match("1 == 2"))
+        assertTrue(match("true == true"))
+        assertFalse(match("false == true"))
+        assertFalse(match("true == 1"))
+        assertTrue(match("1 ~= 2"))
+        assertFalse(match("1 ~= 1"))
+        assertTrue(match("names.a ~= 1"))
+        // 序比较四种运算符，含右侧缺键按 false 处理
+        assertTrue(match("2 > 1"))
+        assertFalse(match("1 > 2"))
+        assertTrue(match("1 < 2"))
+        assertTrue(match("2 >= 2"))
+        assertTrue(match("1 <= 2"))
+        assertFalse(match("1 >= names.a"))
+        assertFalse(match("1 <= tags.t"))
+    }
+
+    @Test
     fun `每道菜的判定式在自己的示例配方下都成立`() {
         for (f in data.foods) {
             val v = cp.ingredientValues(f.examples)

@@ -1,10 +1,7 @@
 package com.luyan.dontstarve
 
 import com.luyan.dontstarve.domain.model.Food
-import com.luyan.dontstarve.domain.repo.Marks
-import com.luyan.dontstarve.domain.repo.MarkKind
 import com.luyan.dontstarve.domain.solver.CatalogFilter
-import com.luyan.dontstarve.domain.solver.CatalogFilter.MarkFilter
 import com.luyan.dontstarve.domain.solver.CatalogFilter.SortKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,11 +20,11 @@ class CatalogFilterTest {
     private fun visible(
         query: String = "",
         sort: SortKey = SortKey.PRIORITY,
-        markFilter: MarkFilter = MarkFilter.ALL,
+        favOnly: Boolean = false,
         type: String? = null,
         warly: Boolean = false,
-        marks: Marks = Marks(),
-    ) = CatalogFilter.visibleFoods(all, haystacks, query, sort, markFilter, type, warly, marks)
+        favs: Set<String> = emptySet(),
+    ) = CatalogFilter.visibleFoods(all, haystacks, query, sort, favOnly, type, warly, favs)
 
     @Test
     fun `默认排除沃利菜开启后全部出现`() {
@@ -57,10 +54,15 @@ class CatalogFilterTest {
     }
 
     @Test
-    fun `收藏与常做筛选`() {
-        val marks = Marks(fav = setOf("meatballs"), made = setOf("taffy"))
-        assertEquals(listOf("meatballs"), visible(markFilter = MarkFilter.FAV, marks = marks).map { it.id })
-        assertEquals(listOf("taffy"), visible(markFilter = MarkFilter.MADE, marks = marks).map { it.id })
+    fun `收藏筛选`() {
+        val favs = setOf("meatballs", "taffy")
+        // 只留收藏，且沃利菜不在默认列表里
+        assertEquals(
+            visible(favOnly = true, favs = favs).map { it.id }.toSet(),
+            favs.filter { id -> all.any { it.id == id && !it.warly } }.toSet(),
+        )
+        // 不筛时收藏集合被忽略
+        assertEquals(visible().size, visible(favOnly = false, favs = favs).size)
     }
 
     @Test

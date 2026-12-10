@@ -39,7 +39,7 @@ enum class AppTab(val label: String) {
 @Composable
 fun App(container: AppContainer) {
     val catalogViewModel: CatalogViewModel = viewModel(
-        factory = CatalogViewModel.factory(container.gameData, container.marksRepository),
+        factory = CatalogViewModel.factory(container.gameData, container.favoritesRepository),
     )
     val solverViewModel: SolverViewModel = viewModel(
         factory = SolverViewModel.factory(container.gameData, container.crockpot),
@@ -50,7 +50,7 @@ fun App(container: AppContainer) {
     var tab by rememberSaveable { mutableStateOf(AppTab.CATALOG) }
     var detailFoodId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val detailFood = remember(detailFoodId, catalogState.marks) {
+    val detailFood = remember(detailFoodId, catalogState.favs) {
         detailFoodId?.let { container.gameData.foodById[it] }
     }
 
@@ -81,10 +81,10 @@ fun App(container: AppContainer) {
                     state = catalogState,
                     onQueryInput = catalogViewModel::onQueryInput,
                     onSort = catalogViewModel::onSort,
-                    onMarkFilter = catalogViewModel::onMarkFilter,
+                    onFavOnly = catalogViewModel::onFavOnly,
                     onType = catalogViewModel::onType,
                     onWarly = catalogViewModel::onWarly,
-                    onToggleMark = catalogViewModel::toggleMark,
+                    onToggleFav = catalogViewModel::toggleFav,
                     onOpenDetail = { detailFoodId = it.id },
                     ingredientName = container.gameData::ingredientName,
                 )
@@ -109,10 +109,10 @@ fun App(container: AppContainer) {
     if (food != null) {
         FoodDetailSheet(
             food = food,
-            marks = catalogState.marks,
+            favs = catalogState.favs,
             conditions = remember(food.id) { container.describer.describe(food.lua) },
             ingredientName = container.gameData::ingredientName,
-            onToggleMark = { catalogViewModel.toggleMark(it, food.id) },
+            onToggleFav = { catalogViewModel.toggleFav(food.id) },
             onPutInPot = {
                 solverViewModel.loadIntoPot(food)
                 detailFoodId = null

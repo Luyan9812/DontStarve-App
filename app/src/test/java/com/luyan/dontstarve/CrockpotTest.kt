@@ -5,6 +5,7 @@ import com.luyan.dontstarve.domain.model.CookOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -250,5 +251,23 @@ class CrockpotTest {
         for ((id, combo) in expect) {
             assertEquals("${id} 的示例配方被改动了", combo, food(id).examples)
         }
+    }
+
+    // ---------- 防御性分支（真实数据到不了，合成数据验证） ----------
+
+    @Test
+    fun `判定式缺失的菜构造期就抛错`() {
+        val bad = data.copy(foods = data.foods.map { if (it.id == "meatballs") it.copy(test = "") else it })
+        val ex = assertThrows(IllegalArgumentException::class.java) { Crockpot(bad) }
+        assertTrue(ex.message.orEmpty().contains("meatballs"))
+    }
+
+    @Test
+    fun `没有兜底菜时判定不中返回 null`() {
+        // 去掉湿糊糊兜底：4 块冰（真实数据里只出湿糊糊）什么也做不出来
+        val noGoop = data.copy(foods = data.foods.filter { it.id != "wetgoop" })
+        val r = Crockpot(noGoop).cook(listOf("ice", "ice", "ice", "ice"))
+        assertNull(r.result)
+        assertTrue(r.candidates.isEmpty())
     }
 }

@@ -1,13 +1,13 @@
 package com.luyan.dontstarve.di
 
 import android.content.Context
-import com.luyan.dontstarve.data.DataStoreMarksRepository
+import com.luyan.dontstarve.data.DataStoreFavoritesRepository
 import com.luyan.dontstarve.data.GameDataSource
 import com.luyan.dontstarve.data.GameRepositoryImpl
 import com.luyan.dontstarve.domain.engine.ConditionDescriber
 import com.luyan.dontstarve.domain.engine.Crockpot
 import com.luyan.dontstarve.domain.model.GameData
-import com.luyan.dontstarve.domain.repo.MarksRepository
+import com.luyan.dontstarve.domain.repo.FavoritesRepository
 import com.luyan.dontstarve.ui.components.BitmapLoader
 
 /**
@@ -21,8 +21,8 @@ class AppContainer(context: Context) {
 
     val crockpot: Crockpot by lazy { Crockpot(gameData) }
 
-    val marksRepository: MarksRepository by lazy {
-        DataStoreMarksRepository(context.applicationContext, gameData.foodById.keys)
+    val favoritesRepository: FavoritesRepository by lazy {
+        DataStoreFavoritesRepository(context.applicationContext, gameData.foodById.keys)
     }
 
     val describer: ConditionDescriber by lazy {

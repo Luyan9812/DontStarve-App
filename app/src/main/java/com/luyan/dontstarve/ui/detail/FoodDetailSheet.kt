@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -19,9 +21,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,12 +34,14 @@ import com.luyan.dontstarve.domain.engine.Condition
 import com.luyan.dontstarve.domain.format.Formats
 import com.luyan.dontstarve.domain.model.Food
 import com.luyan.dontstarve.domain.model.FoodEffects
-import com.luyan.dontstarve.domain.repo.MarkKind
-import com.luyan.dontstarve.domain.repo.Marks
 import com.luyan.dontstarve.ui.catalog.TagPill
 import com.luyan.dontstarve.ui.components.ItemThumb
 import com.luyan.dontstarve.ui.components.StatRow
 import com.luyan.dontstarve.ui.components.ThumbSize
+import com.luyan.dontstarve.ui.theme.Gold
+
+/** 详情弹层滚动容器的测试锚点 */
+const val TEST_TAG_SHEET = "detail_sheet"
 
 /**
  * 菜谱详情底部弹层（对照 web 版详情抽屉）：数值 / 徽章 / 食用效果 / 档案 /
@@ -44,17 +51,24 @@ import com.luyan.dontstarve.ui.components.ThumbSize
 @Composable
 fun FoodDetailSheet(
     food: Food,
-    marks: Marks,
+    favs: Set<String>,
     conditions: List<Condition>,
     ingredientName: (String) -> String,
-    onToggleMark: (MarkKind) -> Unit,
+    onToggleFav: () -> Unit,
     onPutInPot: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        // 内容比屏幕高时停在半展开会让底部够不着，固定全展开
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // 显式限高：内容超出屏幕时 verticalScroll 才有可滚区域
+                .heightIn(max = LocalConfiguration.current.screenHeightDp.dp)
+                .testTag(TEST_TAG_SHEET)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 32.dp),
@@ -160,15 +174,36 @@ fun FoodDetailSheet(
             HorizontalDivider()
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPutInPot) { Text("把示例放进锅里") }
-                OutlinedButton(onClick = { onToggleMark(MarkKind.FAV) }) {
-                    Text(if (marks.contains(MarkKind.FAV, food.id)) "★ 已收藏" else "☆ 收藏")
+                Button(
+                    onClick = onPutInPot,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("把示例放进锅里", maxLines = 1)
                 }
-                OutlinedButton(onClick = { onToggleMark(MarkKind.MADE) }) {
-                    Text(if (marks.contains(MarkKind.MADE, food.id)) "✓ 常做" else "标为常做")
-                }
+                FavToggle(
+                    fav = food.id in favs,
+                    onToggle = onToggleFav,
+                )
             }
         }
+    }
+}
+
+/** 收藏开关：文案短到一行放得下，选中态金色与卡片上的星标一致 */
+@Composable
+private fun FavToggle(
+    fav: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onToggle,
+        modifier = modifier,
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = if (fav) Gold else MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    ) {
+        Text(if (fav) "★ 已收藏" else "☆ 收藏", maxLines = 1)
     }
 }
 

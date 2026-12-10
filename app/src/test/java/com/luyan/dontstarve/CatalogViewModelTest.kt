@@ -1,8 +1,6 @@
 package com.luyan.dontstarve
 
-import com.luyan.dontstarve.domain.repo.Marks
-import com.luyan.dontstarve.domain.repo.MarksRepository
-import com.luyan.dontstarve.domain.repo.MarkKind
+import com.luyan.dontstarve.domain.repo.FavoritesRepository
 import com.luyan.dontstarve.domain.solver.CatalogFilter
 import com.luyan.dontstarve.ui.catalog.CatalogViewModel
 import kotlinx.coroutines.Dispatchers
@@ -26,25 +24,15 @@ import org.junit.Before
 import org.junit.Test
 
 /** 内存收藏仓库，替代 DataStore */
-class FakeMarksRepository : MarksRepository {
+class FakeFavoritesRepository : FavoritesRepository {
 
-    private val state = MutableStateFlow(Marks())
+    private val state = MutableStateFlow(emptySet<String>())
 
-    override val marks: Flow<Marks> = state
+    override val favs: Flow<Set<String>> = state
 
-    override suspend fun toggleMark(kind: MarkKind, foodId: String) {
-        state.value = when (kind) {
-            MarkKind.FAV -> state.value.copy(
-                fav = state.value.fav.toggle(foodId),
-            )
-            MarkKind.MADE -> state.value.copy(
-                made = state.value.made.toggle(foodId),
-            )
-        }
+    override suspend fun toggleFav(foodId: String) {
+        state.value = if (foodId in state.value) state.value - foodId else state.value + foodId
     }
-
-    private fun Set<String>.toggle(id: String): Set<String> =
-        if (id in this) this - id else this + id
 }
 
 /**
@@ -66,7 +54,7 @@ class CatalogViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm(repo: FakeMarksRepository = FakeMarksRepository()) =
+    private fun vm(repo: FakeFavoritesRepository = FakeFavoritesRepository()) =
         CatalogViewModel(data, repo)
 
     @Test
@@ -149,31 +137,31 @@ class CatalogViewModelTest {
     }
 
     @Test
-    fun `收藏与常做筛选走 marks`() = runTest(dispatcher) {
-        val repo = FakeMarksRepository()
+    fun `收藏筛选走 favs`() = runTest(dispatcher) {
+        val repo = FakeFavoritesRepository()
         val viewModel = vm(repo)
-        viewModel.toggleMark(MarkKind.FAV, "meatballs")
-        assertEquals(setOf("meatballs"), viewModel.state.value.marks.fav)
-        viewModel.onMarkFilter(CatalogFilter.MarkFilter.FAV)
+        viewModel.toggleFav("meatballs")
+        assertEquals(setOf("meatballs"), viewModel.state.value.favs)
+        viewModel.onFavOnly(true)
         assertEquals(listOf("meatballs"), viewModel.state.value.list.map { it.id })
         // 再点取消
-        viewModel.toggleMark(MarkKind.FAV, "meatballs")
-        assertTrue(viewModel.state.value.marks.fav.isEmpty())
+        viewModel.toggleFav("meatballs")
+        assertTrue(viewModel.state.value.favs.isEmpty())
     }
 
     @Test
     fun `计数文案带上筛选范围`() {
         val viewModel = vm()
         assertEquals("共 ${viewModel.state.value.list.size} 道菜", viewModel.state.value.countLabel)
-        viewModel.onMarkFilter(CatalogFilter.MarkFilter.FAV)
+        viewModel.onFavOnly(true)
         assertEquals("共 0 道收藏的菜", viewModel.state.value.countLabel)
     }
 
     @Test
-    fun `标记写入仓库可读回`() = runTest(dispatcher) {
-        val repo = FakeMarksRepository()
+    fun `收藏写入仓库可读回`() = runTest(dispatcher) {
+        val repo = FakeFavoritesRepository()
         val viewModel = vm(repo)
-        viewModel.toggleMark(MarkKind.MADE, "taffy")
-        assertEquals(setOf("taffy"), repo.marks.first().made)
+        viewModel.toggleFav("taffy")
+        assertEquals(setOf("taffy"), repo.favs.first())
     }
 }

@@ -6,9 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.luyan.dontstarve.domain.model.GameData
-import com.luyan.dontstarve.domain.repo.Marks
-import com.luyan.dontstarve.domain.repo.MarksRepository
-import com.luyan.dontstarve.domain.repo.MarkKind
+import com.luyan.dontstarve.domain.repo.FavoritesRepository
 import com.luyan.dontstarve.domain.solver.CatalogFilter
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,30 +21,30 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 图鉴页编排：搜索（120ms 防抖）/ 排序 / 标记 / 类型 / 沃利开关。
+ * 图鉴页编排：搜索（120ms 防抖）/ 排序 / 收藏筛选 / 类型 / 沃利开关。
  * 过滤排序全部走 domain 的 [CatalogFilter] 纯函数，VM 只做状态编排。
  */
 @OptIn(FlowPreview::class)
 class CatalogViewModel(
     private val data: GameData,
-    private val marksRepo: MarksRepository,
+    private val favoritesRepo: FavoritesRepository,
 ) : ViewModel() {
 
     private data class Filters(
         val rawQuery: String = "",
         val query: String = "",
         val sort: CatalogFilter.SortKey = CatalogFilter.SortKey.PRIORITY,
-        val markFilter: CatalogFilter.MarkFilter = CatalogFilter.MarkFilter.ALL,
+        val favOnly: Boolean = false,
         val type: String? = null,
         val warly: Boolean = false,
     )
 
     private val haystacks = CatalogFilter.buildHaystacks(data)
     private val filters = MutableStateFlow(Filters())
-    private val marks: StateFlow<Marks> = marksRepo.marks
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Marks())
+    private val favs: StateFlow<Set<String>> = favoritesRepo.favs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
-    val state: StateFlow<CatalogUiState> = combine(filters, marks, ::buildState)
+    val state: StateFlow<CatalogUiState> = combine(filters, favs, ::buildState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, CatalogUiState())
 
     init {
@@ -68,8 +66,8 @@ class CatalogViewModel(
         filters.update { it.copy(sort = sort) }
     }
 
-    fun onMarkFilter(filter: CatalogFilter.MarkFilter) {
-        filters.update { it.copy(markFilter = filter) }
+    fun onFavOnly(enabled: Boolean) {
+        filters.update { it.copy(favOnly = enabled) }
     }
 
     /** 点类型 chip；再点同一项回到「全部类型」 */
@@ -81,11 +79,11 @@ class CatalogViewModel(
         filters.update { it.copy(warly = enabled) }
     }
 
-    fun toggleMark(kind: MarkKind, foodId: String) {
-        viewModelScope.launch { marksRepo.toggleMark(kind, foodId) }
+    fun toggleFav(foodId: String) {
+        viewModelScope.launch { favoritesRepo.toggleFav(foodId) }
     }
 
-    private fun buildState(f: Filters, m: Marks): CatalogUiState {
+    private fun buildState(f: Filters, favs: Set<String>): CatalogUiState {
         val chips = CatalogFilter.typeChips(data.foods, f.warly)
         // 沃利开关切换后选中类型可能失效，回落「全部」
         val type = f.type?.takeIf { CatalogFilter.isTypeValid(data.foods, f.warly, it) }
@@ -94,19 +92,19 @@ class CatalogViewModel(
             haystacks = haystacks,
             query = f.query,
             sort = f.sort,
-            markFilter = f.markFilter,
+            favOnly = f.favOnly,
             type = type,
             warly = f.warly,
-            marks = m,
+            favs = favs,
         )
         return CatalogUiState(
             query = f.rawQuery,
             appliedQuery = f.query,
             sort = f.sort,
-            markFilter = f.markFilter,
+            favOnly = f.favOnly,
             type = type,
             warly = f.warly,
-            marks = m,
+            favs = favs,
             chips = chips,
             list = list,
         )
@@ -115,8 +113,8 @@ class CatalogViewModel(
     companion object {
         const val QUERY_DEBOUNCE_MS = 120L
 
-        fun factory(data: GameData, marksRepo: MarksRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CatalogViewModel(data, marksRepo) }
+        fun factory(data: GameData, favoritesRepo: FavoritesRepository): ViewModelProvider.Factory = viewModelFactory {
+            initializer { CatalogViewModel(data, favoritesRepo) }
         }
     }
 }

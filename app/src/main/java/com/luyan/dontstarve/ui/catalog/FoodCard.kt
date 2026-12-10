@@ -25,24 +25,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luyan.dontstarve.domain.format.Formats
 import com.luyan.dontstarve.domain.model.Food
-import com.luyan.dontstarve.domain.repo.MarkKind
-import com.luyan.dontstarve.domain.repo.Marks
+import com.luyan.dontstarve.ui.components.FavButton
 import com.luyan.dontstarve.ui.components.ItemThumb
-import com.luyan.dontstarve.ui.components.MarkButtons
 import com.luyan.dontstarve.ui.components.StatRow
 import com.luyan.dontstarve.ui.components.ThumbSize
 import com.luyan.dontstarve.ui.components.TypeAccent
 
 /**
- * 图鉴卡片（对照 web 版 card()）：图标 + 名称 + 优先级印章 + 数值 + 配方 + 类型/保质期脚注 + 标记按钮。
+ * 图鉴卡片（对照 web 版 card()）：图标 + 名称 + 优先级印章 + 数值 + 配方 + 类型/保质期脚注 + 收藏按钮。
  */
 @Composable
 fun FoodCard(
     food: Food,
-    marks: Marks,
+    favs: Set<String>,
     ingredientName: (String) -> String,
     onClick: () -> Unit,
-    onToggleMark: (MarkKind) -> Unit,
+    onToggleFav: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -130,7 +128,7 @@ fun FoodCard(
                 if (food.warly) TagPill(text = "沃利专属", emphasized = true)
                 if (food.oneat) TagPill(text = "特殊效果", emphasized = true)
                 Spacer(Modifier.weight(1f))
-                MarkButtons(food = food, marks = marks, onToggle = onToggleMark)
+                FavButton(food = food, favs = favs, onToggle = onToggleFav)
             }
             }
         }

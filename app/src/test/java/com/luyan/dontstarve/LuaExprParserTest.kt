@@ -74,6 +74,12 @@ class LuaExprParserTest {
     }
 
     @Test
+    fun `整体非法字符也报无法解析`() {
+        val ex = assertThrows(ExprParseException::class.java) { parse("@") }
+        assertTrue(ex.message ?: "", ex.message.orEmpty().contains("无法解析"))
+    }
+
+    @Test
     fun `未知记号原样报出来`() {
         val ex = assertThrows(ExprParseException::class.java) { parse("foo.bar") }
         assertTrue(ex.message ?: "", ex.message.orEmpty().contains("未知记号"))
@@ -101,6 +107,13 @@ class LuaExprParserTest {
         // tags.x and tags.x >= 2 → tags.x >= 2
         val e = ExprSimplifier.simplify(parse("tags.x and tags.x >= 2"))
         assertTrue(e is Expr.Cmp)
+    }
+
+    @Test
+    fun `不同键或不同表的引用不算同一个守卫`() {
+        // names.a 和 tags.a 不同表，守卫不删；names.a 和 tags.x >= 2 更是两回事
+        val e = ExprSimplifier.simplify(parse("names.a and tags.a >= 2"))
+        assertTrue(e is Expr.And && e.items.size == 2)
     }
 
     // ---------- 全量数据回归 ----------
