@@ -13,7 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luyan.dontstarve.domain.model.Food
-import com.luyan.dontstarve.ui.theme.Gold
+import com.luyan.dontstarve.ui.theme.LocalDstColors
 
 /**
  * 收藏星标按钮（对照 web 版 markButton）。
@@ -35,7 +35,7 @@ fun FavButton(
             .semantics { contentDescription = "$label：${food.name}" },
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = if (on) Gold else MaterialTheme.colorScheme.onSurfaceVariant,
+            contentColor = if (on) LocalDstColors.current.accentGold else MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     ) {
         Text(if (on) "★" else "☆", fontWeight = FontWeight.Bold, fontSize = 16.sp)

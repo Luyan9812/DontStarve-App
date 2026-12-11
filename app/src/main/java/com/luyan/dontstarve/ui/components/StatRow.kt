@@ -17,8 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luyan.dontstarve.domain.format.Formats
 import com.luyan.dontstarve.domain.model.Food
-import com.luyan.dontstarve.ui.theme.Blood
-import com.luyan.dontstarve.ui.theme.Moss
+import com.luyan.dontstarve.ui.theme.LocalDstColors
 
 /** 恢复数值（饱食 / 理智 / 生命），正数绿、负数红、零灰（对照 web 版 stats()） */
 @Composable
@@ -52,10 +51,10 @@ private fun StatItem(label: String, iconId: String, value: Double?, iconSize: Th
     }
 }
 
-/** 正数苔绿、负数血红、零用纸灰 */
+/** 正数苔绿、负数血红、零用次级文字色（亮暗两套各自取值） */
 @Composable
 fun statColor(value: Double?): Color = when {
-    (value ?: 0.0) > 0 -> Moss
-    (value ?: 0.0) < 0 -> Blood
+    (value ?: 0.0) > 0 -> LocalDstColors.current.positive
+    (value ?: 0.0) < 0 -> LocalDstColors.current.negative
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }

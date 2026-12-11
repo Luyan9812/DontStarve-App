@@ -19,9 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.luyan.dontstarve.domain.format.Formats
-import com.luyan.dontstarve.ui.theme.Blood
-import com.luyan.dontstarve.ui.theme.Gold
-import com.luyan.dontstarve.ui.theme.Moss
+import com.luyan.dontstarve.ui.theme.LocalDstColors
 
 /**
  * 锅内标签实时汇总（对照 web 版 renderTagsum）：
@@ -38,6 +36,7 @@ fun TagSummaryRow(summaries: List<TagSummary>, modifier: Modifier = Modifier) {
         )
         return
     }
+    val dst = LocalDstColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -46,12 +45,12 @@ fun TagSummaryRow(summaries: List<TagSummary>, modifier: Modifier = Modifier) {
     ) {
         summaries.forEach { s ->
             val border = when {
-                s.negative -> Blood.copy(alpha = 0.6f)
-                s.whole -> Gold.copy(alpha = 0.5f)
-                else -> Moss.copy(alpha = 0.55f)
+                s.negative -> dst.tagBorderNegative
+                s.whole -> dst.tagBorderWhole
+                else -> dst.tagBorderHalf
             }
-            val fg = if (s.negative) Blood else MaterialTheme.colorScheme.onSurface
-            val valueFg = if (s.negative) Blood else Gold
+            val fg = if (s.negative) dst.negative else MaterialTheme.colorScheme.onSurface
+            val valueFg = if (s.negative) dst.negative else dst.accentGold
             Surface(
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.surface,

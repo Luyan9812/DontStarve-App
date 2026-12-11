@@ -38,7 +38,7 @@ import com.luyan.dontstarve.ui.catalog.TagPill
 import com.luyan.dontstarve.ui.components.ItemThumb
 import com.luyan.dontstarve.ui.components.StatRow
 import com.luyan.dontstarve.ui.components.ThumbSize
-import com.luyan.dontstarve.ui.theme.Gold
+import com.luyan.dontstarve.ui.theme.LocalDstColors
 
 /** 详情弹层滚动容器的测试锚点 */
 const val TEST_TAG_SHEET = "detail_sheet"
@@ -200,7 +200,7 @@ private fun FavToggle(
         onClick = onToggle,
         modifier = modifier,
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = if (fav) Gold else MaterialTheme.colorScheme.onSurfaceVariant,
+            contentColor = if (fav) LocalDstColors.current.accentGold else MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     ) {
         Text(if (fav) "★ 已收藏" else "☆ 收藏", maxLines = 1)

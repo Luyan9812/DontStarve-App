@@ -7,4 +7,10 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!--
+      启动窗口底色：跟默认（暗色）主题一致，避免冷启动白闪。
+      这里无法引用 Compose 侧的 Ink 常量，改色板时须与 ui/theme/Color.kt 的 Ink 同步。
+    -->
+    <color name="window_ink">#FF100C0A</color>
 </resources>

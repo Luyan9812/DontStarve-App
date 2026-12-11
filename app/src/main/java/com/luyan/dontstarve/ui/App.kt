@@ -1,9 +1,20 @@
 package com.luyan.dontstarve.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -14,12 +25,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luyan.dontstarve.R
 import com.luyan.dontstarve.di.AppContainer
+import com.luyan.dontstarve.domain.model.ThemeMode
 import com.luyan.dontstarve.ui.catalog.CatalogScreen
 import com.luyan.dontstarve.ui.catalog.CatalogViewModel
 import com.luyan.dontstarve.ui.detail.FoodDetailSheet
@@ -33,11 +49,15 @@ enum class AppTab(val label: String) {
 }
 
 /**
- * 应用骨架：页签 + 图鉴页 + 反查页 + 菜谱详情弹层。
+ * 应用骨架：页头（含主题开关）+ 页签 + 图鉴页 + 反查页 + 菜谱详情弹层。
  * 「把示例放进锅里」跨页联动反查页（填槽 + 开沃利 + 切 Tab）。
  */
 @Composable
-fun App(container: AppContainer) {
+fun App(
+    container: AppContainer,
+    themeMode: ThemeMode,
+    onToggleTheme: () -> Unit,
+) {
     val catalogViewModel: CatalogViewModel = viewModel(
         factory = CatalogViewModel.factory(container.gameData, container.favoritesRepository),
     )
@@ -55,6 +75,7 @@ fun App(container: AppContainer) {
     }
 
     Scaffold(
+        topBar = { AppHeader(themeMode = themeMode, onToggleTheme = onToggleTheme) },
         bottomBar = {
             NavigationBar {
                 AppTab.entries.forEach { t ->
@@ -120,5 +141,44 @@ fun App(container: AppContainer) {
             },
             onDismiss = { detailFoodId = null },
         )
+    }
+}
+
+/**
+ * 页头：应用名 + 主题开关（对照 web 版 masthead）。
+ *
+ * Scaffold 的 topBar 是从 (0,0) 起量的，不替它加状态栏内边距（`TopAppBar` 是自己处理的），
+ * 所以这里自行吃掉顶部 inset。只吃 Top：横留仍归正文，否则正文左右内边距会被顶掉。
+ * background 写在 windowInsetsPadding 之前，好让底色一直铺到状态栏底下。
+ */
+@Composable
+private fun AppHeader(themeMode: ThemeMode, onToggleTheme: () -> Unit) {
+    val light = themeMode == ThemeMode.LIGHT
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "烹饪锅手册",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+        Spacer(Modifier.weight(1f))
+        IconButton(
+            onClick = onToggleTheme,
+            modifier = Modifier.semantics {
+                contentDescription = if (light) "切换到暗色主题" else "切换到亮色主题"
+            },
+        ) {
+            Icon(
+                painter = painterResource(if (light) R.drawable.ic_dark_mode else R.drawable.ic_light_mode),
+                contentDescription = null,
+            )
+        }
     }
 }

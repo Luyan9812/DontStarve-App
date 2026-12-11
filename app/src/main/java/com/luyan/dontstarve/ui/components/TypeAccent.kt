@@ -1,22 +1,22 @@
 package com.luyan.dontstarve.ui.components
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.luyan.dontstarve.ui.theme.Blood
-import com.luyan.dontstarve.ui.theme.Elemental
-import com.luyan.dontstarve.ui.theme.Gold
-import com.luyan.dontstarve.ui.theme.Moss
-import com.luyan.dontstarve.ui.theme.PaperMute
-import com.luyan.dontstarve.ui.theme.Roughage
+import com.luyan.dontstarve.ui.theme.LocalDstColors
 
-/** 类型语义色（移植自 web 版 TYPE_ACCENT） */
+/** 类型语义色（移植自 web 版 TYPE_ACCENT），亮暗两套由 [LocalDstColors] 下发 */
 object TypeAccent {
 
-    fun of(typeKey: String?): Color = when (typeKey) {
-        "MEAT" -> Blood
-        "VEGGIE" -> Moss
-        "GOODIES" -> Gold
-        "ROUGHAGE" -> Roughage
-        "ELEMENTAL" -> Elemental
-        else -> PaperMute
+    @Composable
+    fun of(typeKey: String?): Color {
+        val colors = LocalDstColors.current
+        return when (typeKey) {
+            "MEAT" -> colors.typeMeat
+            "VEGGIE" -> colors.typeVeggie
+            "GOODIES" -> colors.typeGoodies
+            "ROUGHAGE" -> colors.typeRoughage
+            "ELEMENTAL" -> colors.typeElemental
+            else -> colors.typeOther
+        }
     }
 }
